@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบประกาศผลการเรียน — กลุ่มสาระสังคมศึกษาฯ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --ink:#14213D;
+    --ink-2:#1F3157;
+    --paper:#FBF8F1;
+    --paper-2:#F2EDDF;
+    --brass:#A6803D;
+    --brass-2:#C9A652;
+    --sage:#3F5B3F;
+    --rule:#DCD3BC;
+    --text:#241F14;
+    --text-soft:#5B5544;
+    --danger:#8C3B2E;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--text);
+    font-family:'Noto Sans Thai', sans-serif;
+    min-height:100vh;
+  }
+  .num{font-family:'IBM Plex Mono','Noto Sans Thai',monospace;}
+
+  header.app{
+    background:linear-gradient(180deg, var(--ink) 0%, var(--ink-2) 100%);
+    color:#F2EDDF;
+    padding:28px 20px 22px;
+    position:relative;
+    overflow:hidden;
+  }
+  header.app::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0px, rgba(255,255,255,0.035) 1px, transparent 1px, transparent 26px);
+    pointer-events:none;
+  }
+  .app-inner{max-width:980px;margin:0 auto;position:relative;}
+  .eyebrow{
+    font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--brass-2); font-weight:600; margin-bottom:6px;
+  }
+  h1.title{
+    font-family:'Noto Serif Thai', serif;
+    font-size:28px; font-weight:700; margin:0 0 4px;
+    letter-spacing:.01em;
+  }
+  .subtitle{color:#C7C2AE; font-size:14px; margin:0;}
+
+  .controls-row{
+    display:flex; gap:10px; flex-wrap:wrap; margin-top:20px;
+    align-items:center; justify-content:space-between;
+  }
+  .seg{
+    display:inline-flex; background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.18); border-radius:999px; padding:3px;
+  }
+  .seg button{
+    border:none; background:transparent; color:#E5E1CF;
+    padding:8px 16px; border-radius:999px; font-size:14px; cursor:pointer;
+    font-family:inherit; font-weight:500; transition:.15s;
+  }
+  .seg button.active{ background:var(--brass-2); color:var(--ink); font-weight:700; }
+
+  main{max-width:980px; margin:0 auto; padding:22px 20px 80px;}
+
+  .card{
+    background:#fff; border:1px solid var(--rule); border-radius:var(--radius);
+    padding:20px; margin-bottom:18px; box-shadow:0 1px 3px rgba(20,33,61,.06);
+  }
+  .card h2{
+    font-family:'Noto Serif Thai',serif; font-size:19px; margin:0 0 14px; color:var(--ink);
+    display:flex; align-items:center; gap:8px;
+  }
+  .hint{color:var(--text-soft); font-size:13px; line-height:1.6;}
+
+  /* Student search */
+  .search-row{display:flex; gap:10px; flex-wrap:wrap;}
+  input[type=text], input[type=number], input[type=password], select{
+    font-family:inherit; font-size:15px; padding:10px 12px;
+    border:1px solid var(--rule); border-radius:10px; background:#fffdf8;
+    color:var(--text);
+  }
+  input:focus, select:focus{ outline:2px solid var(--brass-2); outline-offset:1px; }
+  button.btn{
+    font-family:inherit; font-size:14px; font-weight:600; cursor:pointer;
+    border:none; border-radius:10px; padding:10px 18px;
+    background:var(--ink); color:#fff; transition:.15s;
+  }
+  button.btn:hover{ background:var(--ink-2); }
+  button.btn.brass{ background:var(--brass); }
+  button.btn.brass:hover{ background:var(--brass-2); color:var(--ink); }
+  button.btn.ghost{ background:transparent; color:var(--ink); border:1px solid var(--rule); }
+  button.btn.danger{ background:var(--danger); }
+  button.btn.small{ padding:6px 12px; font-size:13px; }
+
+  .student-id-card{
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--paper-2); border:1px solid var(--rule); border-radius:12px;
+    padding:16px 18px; margin:16px 0;
+  }
+  .student-id-card .name{font-family:'Noto Serif Thai',serif; font-size:20px; font-weight:700; color:var(--ink);}
+  .student-id-card .meta{color:var(--text-soft); font-size:13px; margin-top:2px;}
+
+  /* Subject report card */
+  .subject-card{
+    border:1px solid var(--rule); border-radius:var(--radius); padding:18px;
+    margin-bottom:16px; background:#fffefb;
+  }
+  .subject-head{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap;
+  }
+  .subject-name{font-family:'Noto Serif Thai',serif; font-size:17px; font-weight:700; color:var(--ink); margin:0;}
+  .subject-code{color:var(--text-soft); font-size:12.5px; letter-spacing:.03em;}
+  .seal{
+    width:64px; height:64px; border-radius:50%;
+    background:radial-gradient(circle at 32% 30%, var(--brass-2), var(--brass) 70%);
+    color:#fff; display:flex; align-items:center; justify-content:center; flex-direction:column;
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.35), 0 2px 6px rgba(166,128,61,.4);
+    border:2px dashed rgba(255,255,255,.55);
+    flex-shrink:0;
+  }
+  .seal .g{font-family:'Noto Serif Thai',serif; font-size:22px; font-weight:700; line-height:1;}
+  .seal .lbl{font-size:9px; letter-spacing:.06em; margin-top:2px;}
+
+  .stat-row{display:flex; gap:22px; margin-top:10px; flex-wrap:wrap;}
+  .stat{font-size:13px; color:var(--text-soft);}
+  .stat b{color:var(--ink); font-size:15px; font-family:'IBM Plex Mono',monospace;}
+
+  details.comp-detail{margin-top:14px;}
+  details.comp-detail>summary{
+    cursor:pointer; font-size:13.5px; color:var(--brass); font-weight:600; list-style:none;
+    display:flex; align-items:center; gap:6px;
+  }
+  details.comp-detail>summary::-webkit-details-marker{display:none;}
+  details.comp-detail>summary::before{content:"▸"; transition:.15s;}
+  details[open]>summary::before{content:"▾";}
+
+  table.score-table{width:100%; border-collapse:collapse; margin-top:10px; font-size:13.5px;}
+  table.score-table th, table.score-table td{
+    padding:7px 8px; text-align:center; border-bottom:1px solid var(--rule);
+  }
+  table.score-table th{color:var(--text-soft); font-weight:600; font-size:12.5px;}
+  table.score-table td.lbl-cell{text-align:left; color:var(--text);}
+  table.score-table tr.total-row td{font-weight:700; color:var(--ink); border-top:2px solid var(--ink); border-bottom:none;}
+
+  /* bar chart (ledger style) */
+  .barchart{margin-top:14px;}
+  .bar-row{display:flex; align-items:center; gap:10px; margin-bottom:9px;}
+  .bar-label{width:150px; flex-shrink:0; font-size:12.5px; color:var(--text-soft); text-align:right;}
+  .bar-track{flex:1; height:14px; background:var(--paper-2); border-radius:4px; position:relative; overflow:hidden; border:1px solid var(--rule);}
+  .bar-fill{height:100%; background:linear-gradient(90deg, var(--brass), var(--brass-2)); border-radius:4px 0 0 4px;}
+  .bar-val{width:64px; flex-shrink:0; font-size:12px; font-family:'IBM Plex Mono',monospace; color:var(--ink);}
+
+  .summary-chart{display:flex; gap:26px; align-items:flex-end; justify-content:center; padding:20px 10px 6px; border-top:1px dashed var(--rule); margin-top:6px;}
+  .col-bar{display:flex; flex-direction:column; align-items:center; gap:8px; width:90px;}
+  .col-bar .tube{width:38px; height:150px; background:var(--paper-2); border:1px solid var(--rule); border-radius:6px 6px 3px 3px; position:relative; display:flex; align-items:flex-end; overflow:hidden;}
+  .col-bar .tube-fill{width:100%; background:linear-gradient(180deg, var(--brass-2), var(--brass)); }
+  .col-bar .pct{font-family:'IBM Plex Mono',monospace; font-weight:600; color:var(--ink); font-size:13px;}
+  .col-bar .lbl{font-size:11.5px; color:var(--text-soft); text-align:center; line-height:1.3;}
+
+  /* teacher table */
+  .table-scroll{overflow-x:auto; border:1px solid var(--rule); border-radius:10px;}
+  table.edit-table{border-collapse:collapse; width:100%; min-width:720px; font-size:13px;}
+  table.edit-table th, table.edit-table td{border:1px solid var(--rule); padding:6px 7px; text-align:center;}
+  table.edit-table thead th{background:var(--paper-2); color:var(--ink); font-weight:700; white-space:nowrap; position:sticky; top:0;}
+  table.edit-table td.name-col, table.edit-table th.name-col{position:sticky; left:0; background:#fff; z-index:1; text-align:left; min-width:150px;}
+  table.edit-table thead th.name-col{background:var(--paper-2); z-index:2;}
+  table.edit-table input.score-in{width:52px; padding:4px; text-align:center; border:1px solid var(--rule); border-radius:6px; font-family:'IBM Plex Mono',monospace;}
+  table.edit-table input.max-in{width:44px; padding:3px; text-align:center; border:1px solid var(--brass-2); border-radius:6px; font-family:'IBM Plex Mono',monospace; background:#fff8ea;}
+  table.edit-table td.total-c{font-weight:700; color:var(--ink); background:var(--paper-2);}
+
+  .roster-row{display:grid; grid-template-columns: 64px 56px 100px 1fr auto; gap:8px; margin-bottom:8px; align-items:center;}
+  .roster-row input{width:100%;}
+  .subject-tabs{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;}
+  .subject-tabs button{
+    font-family:inherit; padding:8px 14px; border-radius:999px; border:1px solid var(--rule);
+    background:#fff; cursor:pointer; font-size:13.5px; font-weight:600; color:var(--text-soft);
+  }
+  .subject-tabs button.active{ background:var(--ink); color:#fff; border-color:var(--ink); }
+
+  .save-flag{font-size:12px; color:var(--sage); font-weight:600; opacity:0; transition:opacity .3s;}
+  .save-flag.show{opacity:1;}
+
+  .pin-gate{max-width:340px; margin:60px auto; text-align:center;}
+  .pin-gate input{width:100%; text-align:center; letter-spacing:.3em; font-size:18px; margin:14px 0;}
+
+  .bulk-panel{background:var(--paper-2); border:1px dashed var(--brass-2); border-radius:10px; padding:14px; margin:12px 0;}
+  .bulk-panel textarea{width:100%; min-height:100px; font-family:'IBM Plex Mono',monospace; font-size:12.5px; padding:10px; border:1px solid var(--rule); border-radius:8px; resize:vertical;}
+  .bulk-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px;}
+  .import-report{font-size:12.5px; margin-top:8px; padding:8px 10px; border-radius:8px;}
+  .import-report.ok{background:#EAF1E7; color:var(--sage);}
+  .import-report.err{background:#F5E5E1; color:var(--danger);}
+
+  .empty{color:var(--text-soft); font-size:14px; text-align:center; padding:30px 10px;}
+  footer{text-align:center; color:var(--text-soft); font-size:12px; padding:20px; opacity:.8;}
+
+  @media (max-width:600px){
+    .bar-label{width:110px; font-size:11.5px;}
+    .subject-head{flex-direction:column;}
+    h1.title{font-size:22px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="app">
+  <div class="app-inner">
+    <div class="eyebrow">กลุ่มสาระการเรียนรู้สังคมศึกษา ศาสนา และวัฒนธรรม</div>
+    <h1 class="title">ระบบประกาศผลการเรียน</h1>
+    <p class="subtitle">ตรวจสอบคะแนนราย​วิชา คะแนนย่อย เกรด และลำดับที่ ได้ด้วยตนเอง</p>
+
+    <div class="controls-row">
+      <div class="seg" id="levelSeg">
+        <button data-level="m5" class="active">มัธยมศึกษาปีที่ 5</button>
+        <button data-level="m6">มัธยมศึกษาปีที่ 6</button>
+      </div>
+      <div class="seg" id="modeSeg">
+        <button data-mode="student" class="active">สำหรับนักเรียน</button>
+        <button data-mode="teacher">สำหรับครู</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<footer>ข้อมูลถูกบันทึกไว้ในเบราว์เซอร์นี้เท่านั้น (localStorage) — ใช้ปุ่มส่งออก/นำเข้าข้อมูลในโหมดครูเพื่อย้ายหรือสำรองข้อมูล</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- DATA MODEL ---------------- */
+  const LEVELS = {
+    m5:{
+      label:"มัธยมศึกษาปีที่ 5",
+      subjects:[
+        {code:"ส32101", name:"สังคมศึกษา",
+         components:["หนังสือครั้งที่ 1","สังคมวิทยา","สังคมวิทยา","หนังสือครั้งที่ 2 กฎหมาย","กฎหมาย","ปลายภาค","ปลายภาค"]},
+        {code:"ส32102", name:"ประวัติศาสตร์สากล",
+         components:["หนังสือครั้งที่ 1","พื้นฐานประวัติ-อียิปต์","พื้นฐานประวัติ-อียิปต์","กลางภาค","กลางภาค","หนังสือครั้งที่ 2 ยุคกลาง","ยุคกลาง","ปลายภาค","ปลายภาค"]},
+        {code:"ส30233", name:"หน้าที่พลเมือง",
+         components:["หนังสือครั้งที่ 1","สอบหน้าที่พลเมือง 1","หนังสือครั้งที่ 2","สอบหน้าที่พลเมือง 2","Portfolio"]}
+      ]
+    },
+    m6:{
+      label:"มัธยมศึกษาปีที่ 6",
+      subjects:[
+        {code:"ส31101", name:"สังคมศึกษา",
+         components:["หนังสือครั้งที่ 1","ภูมิศาสตร์ง่าย","ภูมิศาสตร์ง่าย","ภูมิศาสตร์ยาก","ภูมิศาสตร์ยาก","หนังสือครั้งที่ 2","ศาสนาพุทธ","ปลายภาค","ปลายภาค"]},
+        {code:"ส30211", name:"เศรษฐกิจ สังคม และการเมืองไทย",
+         components:["หนังสือครั้งที่ 1","สังคมวิทยา (ยาก)","สังคมวิทยา (ยาก)","สังคมวิทยา (ง่าย)","สังคมวิทยา (ง่าย)","หนังสือครั้งที่ 2","ประวัติศาสตร์ไทย","ประวัติศาสตร์ไทย","ปลายภาค","ปลายภาค"]},
+        {code:"ส30234", name:"หน้าที่พลเมือง",
+         components:["หนังสือครั้งที่ 1","สอบหน้าที่พลเมือง 1","หนังสือครั้งที่ 2","สอบหน้าที่พลเมือง 2","Portfolio"]}
+      ]
+    }
+  };
+
+  function defaultMax(n){
+    const base = Math.floor(100/n), rem = 100 - base*n;
+    return Array.from({length:n}, (_,i)=> i<rem ? base+1 : base);
+  }
+  function calcGrade(pct){
+    if(pct>=80) return 4;
+    if(pct>=75) return 3.5;
+    if(pct>=70) return 3;
+    if(pct>=65) return 2.5;
+    if(pct>=60) return 2;
+    if(pct>=55) return 1.5;
+    if(pct>=50) return 1;
+    return 0;
+  }
+
+  /* ---------------- STORAGE ---------------- */
+  function lsGet(key, fallback){
+    try{
+      const raw = localStorage.getItem(key);
+      if(raw===null) return fallback;
+      return JSON.parse(raw);
+    }catch(e){ console.error("storage read error", key, e); return fallback; }
+  }
+  function lsSet(key, val){
+    try{ localStorage.setItem(key, JSON.stringify(val)); return true; }
+    catch(e){ console.error("storage write error", key, e); return false; }
+  }
+
+  function rosterKey(level){ return "ga_roster_"+level; }
+  function scoresKey(level,code){ return "ga_scores_"+level+"_"+code; }
+  function maxKey(level,code){ return "ga_max_"+level+"_"+code; }
+  const PIN_KEY = "ga_teacher_pin";
+
+  function getRoster(level){ return lsGet(rosterKey(level), []); }
+  function setRoster(level, arr){ lsSet(rosterKey(level), arr); flashSave(); }
+
+  function getMax(level, subj){
+    return lsGet(maxKey(level, subj.code), defaultMax(subj.components.length));
+  }
+  function setMax(level, subj, arr){ lsSet(maxKey(level, subj.code), arr); flashSave(); }
+
+  function getScores(level, subj){ return lsGet(scoresKey(level, subj.code), {}); }
+  function setScores(level, subj, obj){ lsSet(scoresKey(level, subj.code), obj); flashSave(); }
+
+  let saveFlagTimer=null;
+  function flashSave(){
+    const el = document.getElementById("saveFlag");
+    if(!el) return;
+    el.classList.add("show");
+    clearTimeout(saveFlagTimer);
+    saveFlagTimer = setTimeout(()=> el.classList.remove("show"), 1200);
+  }
+
+  /* ---------------- COMPUTATION ---------------- */
+  function computeSubjectResults(level, subj){
+    const roster = getRoster(level);
+    const scores = getScores(level, subj);
+    const max = getMax(level, subj);
+    const maxTotal = max.reduce((a,b)=>a+b,0) || 1;
+
+    const rows = roster.map(st=>{
+      const sc = (scores[st.id] || []).map(v=> Number(v)||0);
+      while(sc.length < subj.components.length) sc.push(0);
+      const total = sc.reduce((a,b)=>a+b,0);
+      const pct = (total/maxTotal)*100;
+      return {student:st, scores:sc, total, pct, grade: calcGrade(pct)};
+    });
+
+    // ranking: competition ranking on total desc
+    const sorted = [...rows].sort((a,b)=> b.total - a.total);
+    let rank=0, lastTotal=null, seen=0;
+    const rankMap = {};
+    sorted.forEach(r=>{
+      seen++;
+      if(r.total !== lastTotal){ rank = seen; lastTotal = r.total; }
+      rankMap[r.student.id] = rank;
+    });
+    rows.forEach(r=> r.rank = rankMap[r.student.id]);
+
+    const classAvgPct = rows.length ? rows.reduce((a,r)=>a+r.pct,0)/rows.length : 0;
+
+    return {rows, max, maxTotal, classAvgPct, count: rows.length};
+  }
+
+  /* ---------------- STATE ---------------- */
+  let state = {
+    level:"m5",
+    mode:"student",
+    teacherUnlocked:false,
+    teacherSubjIdx:0
+  };
+
+  document.getElementById("levelSeg").addEventListener("click", e=>{
+    const b = e.target.closest("button"); if(!b) return;
+    document.querySelectorAll("#levelSeg button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    state.level = b.dataset.level;
+    state.teacherSubjIdx = 0;
+    render();
+  });
+  document.getElementById("modeSeg").addEventListener("click", e=>{
+    const b = e.target.closest("button"); if(!b) return;
+    document.querySelectorAll("#modeSeg button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    state.mode = b.dataset.mode;
+    render();
+  });
+
+  /* ---------------- RENDER: ROOT ---------------- */
+  function render(){
+    const main = document.getElementById("main");
+    if(state.mode==="student"){
+      main.innerHTML = renderStudentView();
+      wireStudentView();
+    }else{
+      if(!state.teacherUnlocked){
+        main.innerHTML = renderPinGate();
+        wirePinGate();
+      }else{
+        main.innerHTML = renderTeacherView();
+        wireTeacherView();
+      }
+    }
+  }
+
+  /* ---------------- PIN GATE ---------------- */
+  function renderPinGate(){
+    const hasPin = !!lsGet(PIN_KEY, null);
+    return `
+      <div class="card pin-gate">
+        <h2 style="justify-content:center">${hasPin ? "เข้าสู่โหมดครู" : "ตั้งรหัสผ่านโหมดครู"}</h2>
+        <p class="hint">${hasPin ? "กรอกรหัสผ่านเพื่อแก้ไขคะแนนและรายชื่อนักเรียน" : "ยังไม่มีรหัสผ่าน กรุณาตั้งรหัสผ่าน 4 หลักขึ้นไปสำหรับใช้ครั้งต่อไป (เก็บในเบราว์เซอร์นี้เท่านั้น)"}</p>
+        <input type="password" id="pinInput" placeholder="รหัสผ่าน">
+        <button class="btn brass" id="pinSubmit" style="width:100%">${hasPin ? "เข้าสู่ระบบ" : "ตั้งรหัสและเข้าสู่ระบบ"}</button>
+        <p class="hint" id="pinErr" style="color:#8C3B2E; min-height:18px;"></p>
+      </div>`;
+  }
+  function wirePinGate(){
+    const submit = ()=>{
+      const val = document.getElementById("pinInput").value.trim();
+      const hasPin = lsGet(PIN_KEY, null);
+      if(!hasPin){
+        if(val.length<4){ document.getElementById("pinErr").textContent="กรุณากรอกอย่างน้อย 4 หลัก"; return; }
+        lsSet(PIN_KEY, val);
+        state.teacherUnlocked = true; render(); return;
+      }
+      if(val === hasPin){ state.teacherUnlocked = true; render(); }
+      else{ document.getElementById("pinErr").textContent = "รหัสผ่านไม่ถูกต้อง"; }
+    };
+    document.getElementById("pinSubmit").addEventListener("click", submit);
+    document.getElementById("pinInput").addEventListener("keydown", e=>{ if(e.key==="Enter") submit(); });
+  }
+
+  /* ---------------- STUDENT VIEW ---------------- */
+  let foundStudent = null;
+
+  function renderStudentView(){
+    const level = LEVELS[state.level];
+    const roster = getRoster(state.level);
+    const rooms = [...new Set(roster.map(s=>s.room).filter(r=>r))].sort();
+    let body = `
+      <div class="card">
+        <h2>🔎 ค้นหาผลการเรียน — ${level.label}</h2>
+        <div class="search-row">
+          <input type="text" id="idInput" placeholder="กรอกเลขประจำตัวนักเรียน">
+          <button class="btn brass" id="searchBtn">ค้นหา</button>
+        </div>
+        <p class="hint" style="margin-top:10px;">${roster.length ? "หรือเลือกชื่อจากรายการ" : "ยังไม่มีข้อมูลนักเรียนในระดับชั้นนี้"}</p>
+        ${roster.length ? `
+          ${rooms.length ? `<select id="roomFilter" style="width:100%; margin-bottom:8px;">
+            <option value="">-- ทุกห้อง --</option>
+            ${rooms.map(r=>`<option value="${r}">ห้อง ${r}</option>`).join("")}
+          </select>` : ""}
+          <select id="nameSelect" style="width:100%;">
+            <option value="">-- เลือกชื่อ-สกุล --</option>
+            ${roster.map(s=>`<option value="${s.id}" data-room="${s.room||''}">${s.number}. ${s.name}${s.room?` (ห้อง ${s.room})`:""}</option>`).join("")}
+          </select>` : ""}
+      </div>
+      <div id="resultArea"></div>
+    `;
+    return body;
+  }
+
+  function wireStudentView(){
+    document.getElementById("searchBtn").addEventListener("click", ()=>{
+      const id = document.getElementById("idInput").value.trim();
+      doSearch(id);
+    });
+    document.getElementById("idInput").addEventListener("keydown", e=>{ if(e.key==="Enter") doSearch(e.target.value.trim()); });
+    const sel = document.getElementById("nameSelect");
+    if(sel) sel.addEventListener("change", e=>{ if(e.target.value) doSearch(e.target.value); });
+    const roomFilter = document.getElementById("roomFilter");
+    if(roomFilter && sel){
+      roomFilter.addEventListener("change", ()=>{
+        const room = roomFilter.value;
+        Array.from(sel.options).forEach(opt=>{
+          if(!opt.value){ opt.hidden = false; return; }
+          opt.hidden = room !== "" && opt.dataset.room !== room;
+        });
+        sel.value = "";
+      });
+    }
+  }
+
+  function doSearch(id){
+    const roster = getRoster(state.level);
+    const st = roster.find(s=> s.id === id);
+    const resultArea = document.getElementById("resultArea");
+    if(!st){
+      resultArea.innerHTML = `<div class="card"><p class="empty">ไม่พบข้อมูลนักเรียนเลขประจำตัว "${escapeHtml(id)}" ในระดับชั้นนี้ กรุณาตรวจสอบอีกครั้ง</p></div>`;
+      return;
+    }
+    resultArea.innerHTML = renderReportCard(st);
+    // wire detail toggles are native <details>, no JS needed
+  }
+
+  function renderReportCard(st){
+    const level = LEVELS[state.level];
+    let subjectsHtml = "";
+    const summaryData = [];
+
+    level.subjects.forEach(subj=>{
+      const res = computeSubjectResults(state.level, subj);
+      const row = res.rows.find(r=> r.student.id === st.id);
+      if(!row){
+        subjectsHtml += `<div class="subject-card"><div class="subject-head">
+          <div><p class="subject-name">${subj.name}</p><p class="subject-code">${subj.code}</p></div>
+        </div><p class="empty" style="padding:10px 0;">ยังไม่มีข้อมูลคะแนนวิชานี้</p></div>`;
+        return;
+      }
+      summaryData.push({name:subj.name, pct:row.pct, avg:res.classAvgPct});
+
+      const compRows = subj.components.map((label,i)=>{
+        return `<tr><td class="lbl-cell">${label}</td><td class="num">${row.scores[i]}</td><td class="num">${res.max[i]}</td></tr>`;
+      }).join("");
+
+      const barRows = subj.components.map((label,i)=>{
+        const pct = res.max[i] ? (row.scores[i]/res.max[i])*100 : 0;
+        return `<div class="bar-row">
+          <div class="bar-label">${label}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${clampPct(pct)}%"></div></div>
+          <div class="bar-val num">${row.scores[i]} / ${res.max[i]}</div>
+        </div>`;
+      }).join("");
+
+      subjectsHtml += `
+        <div class="subject-card">
+          <div class="subject-head">
+            <div>
+              <p class="subject-name">${subj.name}</p>
+              <p class="subject-code">รหัสวิชา ${subj.code}</p>
+              <div class="stat-row">
+                <div class="stat">คะแนนรวม<br><b>${row.total} / ${res.maxTotal}</b></div>
+                <div class="stat">ลำดับที่<br><b>${row.rank} / ${res.count}</b></div>
+                <div class="stat">ค่าเฉลี่ยห้อง<br><b>${res.classAvgPct.toFixed(1)}%</b></div>
+              </div>
+            </div>
+            <div class="seal">
+              <div class="g">${row.grade.toFixed(1)}</div>
+              <div class="lbl">เกรด</div>
+            </div>
+          </div>
+
+          <div class="barchart">${barRows}</div>
+
+          <details class="comp-detail">
+            <summary>ดูตารางคะแนนย่อยทั้งหมด</summary>
+            <table class="score-table">
+              <thead><tr><th style="text-align:left">รายการ</th><th>คะแนนที่ได้</th><th>คะแนนเต็ม</th></tr></thead>
+              <tbody>${compRows}
+                <tr class="total-row"><td class="lbl-cell">รวม</td><td class="num">${row.total}</td><td class="num">${res.maxTotal}</td></tr>
+              </tbody>
+            </table>
+          </details>
+        </div>`;
+    });
+
+    const summaryChart = `
+      <div class="card">
+        <h2>📊 สรุปภาพรวมรายวิชา</h2>
+        <div class="summary-chart">
+          ${summaryData.map(d=>`
+            <div class="col-bar">
+              <div class="tube"><div class="tube-fill" style="height:${clampPct(d.pct)}%"></div></div>
+              <div class="pct">${d.pct.toFixed(1)}%</div>
+              <div class="lbl">${d.name}<br><span style="color:var(--brass);">เฉลี่ยห้อง ${d.avg.toFixed(1)}%</span></div>
+            </div>`).join("")}
+        </div>
+      </div>`;
+
+    return `
+      <div class="student-id-card">
+        <div>
+          <div class="name">${st.name}</div>
+          <div class="meta">เลขที่ ${st.number} · เลขประจำตัว ${st.id}${st.room?` · ห้อง ${st.room}`:""} · ${LEVELS[state.level].label}</div>
+        </div>
+      </div>
+      ${subjectsHtml}
+      ${summaryData.length ? summaryChart : ""}
+    `;
+  }
+
+  function clampPct(p){ return Math.max(0, Math.min(100, p)); }
+  function escapeHtml(s){ const d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+
+  /* ---------------- TEACHER VIEW ---------------- */
+  function renderTeacherView(){
+    const level = LEVELS[state.level];
+    const subj = level.subjects[state.teacherSubjIdx];
+    const roster = getRoster(state.level);
+
+    return `
+      <div class="card">
+        <h2>👤 รายชื่อนักเรียน — ${level.label} <span class="save-flag" id="saveFlag">บันทึกแล้ว</span></h2>
+        <div id="rosterList">${renderRosterRows(roster)}</div>
+        <button class="btn ghost" id="addStudentBtn" style="margin-top:8px;">+ เพิ่มนักเรียน</button>
+
+        <div class="bulk-row" style="margin-top:16px;">
+          <button class="btn ghost small" id="rosterTemplateBtn">⬇ ดาวน์โหลดแบบฟอร์มรายชื่อ (CSV)</button>
+          <label class="btn ghost small" style="cursor:pointer;">📥 นำเข้ารายชื่อจากไฟล์ (CSV/Excel)
+            <input type="file" id="rosterFile" accept=".csv,.xlsx,.xls" style="display:none;">
+          </label>
+          <button class="btn ghost small" id="rosterPasteToggle">✏️ วางรายชื่อจากข้อความ</button>
+        </div>
+        <div class="bulk-panel" id="rosterPastePanel" style="display:none;">
+          <p class="hint">วางข้อมูลทีละบรรทัด คั่นด้วยจุลภาค(,) หรือ Tab ตามรูปแบบ: <b>ห้อง, เลขที่, เลขประจำตัว, ชื่อ-นามสกุล</b><br>เช่น: 5/1, 1, 10001, เด็กชายสมชาย ใจดี</p>
+          <textarea id="rosterPasteArea" placeholder="5/1, 1, 10001, เด็กชายสมชาย ใจดี&#10;5/1, 2, 10002, เด็กหญิงสมหญิง รักเรียน"></textarea>
+          <div class="bulk-row"><button class="btn brass small" id="rosterPasteImportBtn">นำเข้ารายชื่อ</button></div>
+        </div>
+        <div id="rosterImportReport"></div>
+
+        <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn ghost small" id="exportBtn">⬇ ส่งออกข้อมูลทั้งหมด (JSON)</button>
+          <label class="btn ghost small" style="cursor:pointer;">⬆ นำเข้าข้อมูล (JSON)
+            <input type="file" id="importFile" accept="application/json" style="display:none;">
+          </label>
+        </div>
+        <p class="hint" style="margin-top:10px;">ใช้ปุ่มส่งออก/นำเข้า (JSON) เพื่อย้ายข้อมูลทั้งหมดไปยังเครื่องอื่น หรือสำรองข้อมูลไว้ เนื่องจากข้อมูลถูกเก็บในเบราว์เซอร์นี้เท่านั้น</p>
+      </div>
+
+      <div class="card">
+        <h2>📝 กรอกคะแนน — ${level.label}</h2>
+        <div class="subject-tabs">
+          ${level.subjects.map((s,i)=>`<button data-i="${i}" class="${i===state.teacherSubjIdx?'active':''}">${s.name} (${s.code})</button>`).join("")}
+        </div>
+
+        <div class="bulk-row">
+          <button class="btn ghost small" id="scoreTemplateBtn">⬇ ดาวน์โหลดแบบฟอร์มคะแนน (CSV)</button>
+          <label class="btn ghost small" style="cursor:pointer;">📥 นำเข้าคะแนนจากไฟล์ (CSV/Excel)
+            <input type="file" id="scoreFile" accept=".csv,.xlsx,.xls" style="display:none;">
+          </label>
+        </div>
+        <p class="hint" style="margin-top:6px;">แนะนำ: กด "ดาวน์โหลดแบบฟอร์มคะแนน" ก่อน จะได้ไฟล์ที่มีชื่อ-เลขประจำตัวและหัวคอลัมน์ตรงกับวิชานี้ล่วงหน้า กรอกคะแนนใน Excel แล้วอัปโหลดกลับเข้ามาได้เลย</p>
+        <div id="scoreImportReport"></div>
+
+        <div id="scoreTableWrap">${renderTeacherScoreTable(state.level, subj)}</div>
+      </div>
+    `;
+  }
+
+  function renderRosterRows(roster){
+    if(!roster.length) return `<p class="empty" style="padding:10px 0;">ยังไม่มีนักเรียนในระดับชั้นนี้ กด "เพิ่มนักเรียน" เพื่อเริ่มต้น</p>`;
+    return roster.map((s,i)=>`
+      <div class="roster-row" data-idx="${i}">
+        <input type="text" class="r-room" value="${s.room||''}" placeholder="ห้อง">
+        <input type="text" class="r-number" value="${s.number}" placeholder="เลขที่">
+        <input type="text" class="r-id" value="${s.id}" placeholder="เลขประจำตัว">
+        <input type="text" class="r-name" value="${s.name}" placeholder="ชื่อ-นามสกุล">
+        <button class="btn danger small r-del">ลบ</button>
+      </div>`).join("");
+  }
+
+  function renderTeacherScoreTable(level, subj){
+    const res = computeSubjectResults(level, subj);
+    if(!res.count) return `<p class="empty">ยังไม่มีนักเรียนในระดับชั้นนี้ กรุณาเพิ่มรายชื่อก่อน</p>`;
+
+    const headCols = subj.components.map((c,i)=>`<th>${c}<br><input type="number" class="max-in" data-i="${i}" value="${res.max[i]}" min="0"></th>`).join("");
+
+    const rows = res.rows.map(r=>{
+      const cells = r.scores.map((v,i)=>`<td><input type="number" class="score-in" data-sid="${r.student.id}" data-i="${i}" value="${v}" min="0"></td>`).join("");
+      return `<tr>
+        <td class="name-col">${r.student.number}. ${r.student.name}${r.student.room?` <span style="color:var(--text-soft); font-weight:400;">(${r.student.room})</span>`:""}</td>
+        ${cells}
+        <td class="total-c num">${r.total}</td>
+        <td class="total-c num">${r.grade.toFixed(1)}</td>
+        <td class="total-c num">${r.rank}</td>
+      </tr>`;
+    }).join("");
+
+    return `
+      <div class="table-scroll">
+        <table class="edit-table">
+          <thead><tr>
+            <th class="name-col">ชื่อ-นามสกุล</th>
+            ${headCols}
+            <th>รวม<br>(${res.maxTotal})</th>
+            <th>เกรด</th>
+            <th>ลำดับที่</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <p class="hint" style="margin-top:8px;">แถวคะแนนเต็มด้านบนของแต่ละคอลัมน์สามารถแก้ไขได้ ผลรวม เกรด และลำดับที่จะคำนวณให้อัตโนมัติ</p>
+    `;
+  }
+
+  function wireTeacherView(){
+    const level = state.level;
+
+    // roster add
+    document.getElementById("addStudentBtn").addEventListener("click", ()=>{
+      const roster = getRoster(level);
+      roster.push({number:"", id:"", name:"", room:""});
+      setRoster(level, roster);
+      document.getElementById("rosterList").innerHTML = renderRosterRows(roster);
+      wireRosterRows();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", exportAll);
+    document.getElementById("importFile").addEventListener("change", importAll);
+
+    // roster bulk import
+    document.getElementById("rosterTemplateBtn").addEventListener("click", downloadRosterTemplate);
+    document.getElementById("rosterFile").addEventListener("change", importRosterFile);
+    document.getElementById("rosterPasteToggle").addEventListener("click", ()=>{
+      const panel = document.getElementById("rosterPastePanel");
+      panel.style.display = panel.style.display==="none" ? "block" : "none";
+    });
+    document.getElementById("rosterPasteImportBtn").addEventListener("click", importRosterPaste);
+
+    // score bulk import (for currently selected subject)
+    document.getElementById("scoreTemplateBtn").addEventListener("click", ()=>{
+      downloadScoreTemplate(state.level, LEVELS[state.level].subjects[state.teacherSubjIdx]);
+    });
+    document.getElementById("scoreFile").addEventListener("change", importScoreFile);
+
+    wireRosterRows();
+
+    // subject tabs
+    document.querySelectorAll(".subject-tabs button").forEach(b=>{
+      b.addEventListener("click", ()=>{
+        state.teacherSubjIdx = Number(b.dataset.i);
+        render();
+      });
+    });
+
+    wireScoreTable();
+  }
+
+  function wireRosterRows(){
+    const level = state.level;
+    document.querySelectorAll(".roster-row").forEach(rowEl=>{
+      const idx = Number(rowEl.dataset.idx);
+      const update = (field, val)=>{
+        const roster = getRoster(level);
+        roster[idx][field] = val;
+        setRoster(level, roster);
+      };
+      rowEl.querySelector(".r-room").addEventListener("input", e=> update("room", e.target.value));
+      rowEl.querySelector(".r-number").addEventListener("input", e=> update("number", e.target.value));
+      rowEl.querySelector(".r-id").addEventListener("input", e=> update("id", e.target.value));
+      rowEl.querySelector(".r-name").addEventListener("input", e=> update("name", e.target.value));
+      rowEl.querySelector(".r-del").addEventListener("click", ()=>{
+        const roster = getRoster(level);
+        roster.splice(idx,1);
+        setRoster(level, roster);
+        document.getElementById("rosterList").innerHTML = renderRosterRows(roster);
+        wireRosterRows();
+        // rerender score table since roster changed
+        const subj = LEVELS[level].subjects[state.teacherSubjIdx];
+        document.getElementById("scoreTableWrap").innerHTML = renderTeacherScoreTable(level, subj);
+        wireScoreTable();
+      });
+    });
+  }
+
+  function wireScoreTable(){
+    const level = state.level;
+    const subj = LEVELS[level].subjects[state.teacherSubjIdx];
+
+    document.querySelectorAll("#scoreTableWrap .max-in").forEach(inp=>{
+      inp.addEventListener("input", ()=>{
+        const max = getMax(level, subj);
+        max[Number(inp.dataset.i)] = Number(inp.value)||0;
+        setMax(level, subj, max);
+        document.getElementById("scoreTableWrap").innerHTML = renderTeacherScoreTable(level, subj);
+        wireScoreTable();
+      });
+    });
+
+    document.querySelectorAll("#scoreTableWrap .score-in").forEach(inp=>{
+      inp.addEventListener("input", ()=>{
+        const scores = getScores(level, subj);
+        const sid = inp.dataset.sid;
+        if(!scores[sid]) scores[sid] = defaultMax(subj.components.length).map(()=>0);
+        scores[sid][Number(inp.dataset.i)] = Number(inp.value)||0;
+        setScores(level, subj, scores);
+        // update only the totals live without full rerender for smoother typing:
+        refreshRowTotals(level, subj);
+      });
+    });
+  }
+
+  function refreshRowTotals(level, subj){
+    const res = computeSubjectResults(level, subj);
+    const table = document.querySelector("#scoreTableWrap table.edit-table");
+    if(!table) return;
+    const bodyRows = table.querySelectorAll("tbody tr");
+    res.rows.forEach((r,idx)=>{
+      const tr = bodyRows[idx];
+      if(!tr) return;
+      const tds = tr.querySelectorAll("td.total-c");
+      if(tds.length>=3){
+        tds[0].textContent = r.total;
+        tds[1].textContent = r.grade.toFixed(1);
+        tds[2].textContent = r.rank;
+      }
+    });
+  }
+
+  /* ---------------- EXPORT / IMPORT ---------------- */
+  function exportAll(){
+    const data = {};
+    Object.keys(localStorage).forEach(k=>{
+      if(k.startsWith("ga_")) data[k] = JSON.parse(localStorage.getItem(k));
+    });
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "grade-data-backup.json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+  function importAll(e){
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const data = JSON.parse(reader.result);
+        Object.keys(data).forEach(k=>{
+          if(k.startsWith("ga_")) localStorage.setItem(k, JSON.stringify(data[k]));
+        });
+        alert("นำเข้าข้อมูลสำเร็จ");
+        render();
+      }catch(err){
+        alert("ไฟล์ไม่ถูกต้อง ไม่สามารถนำเข้าข้อมูลได้");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  /* ---------------- CSV HELPERS ---------------- */
+  function csvCell(v){
+    v = (v===undefined||v===null) ? "" : String(v);
+    if(/[",\n]/.test(v)) return '"' + v.replace(/"/g,'""') + '"';
+    return v;
+  }
+  function downloadCSV(filename, rows){
+    const csv = rows.map(r=> r.map(csvCell).join(",")).join("\r\n");
+    const blob = new Blob(["\uFEFF"+csv], {type:"text/csv;charset=utf-8;"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+  function readFileAsRows(file, cb){
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const data = new Uint8Array(reader.result);
+        const wb = XLSX.read(data, {type:"array"});
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, {header:1, raw:false, defval:""});
+        cb(null, rows);
+      }catch(err){ cb(err, null); }
+    };
+    reader.onerror = ()=> cb(new Error("อ่านไฟล์ไม่สำเร็จ"), null);
+    reader.readAsArrayBuffer(file);
+  }
+  function findColIndex(headerRow, aliases){
+    const norm = s => String(s||"").trim().toLowerCase();
+    const H = headerRow.map(norm);
+    for(const alias of aliases){
+      const a = norm(alias);
+      const idx = H.findIndex(h=> h === a || h.includes(a));
+      if(idx !== -1) return idx;
+    }
+    return -1;
+  }
+
+  /* ---------------- BULK IMPORT: ROSTER ---------------- */
+  function downloadRosterTemplate(){
+    const roster = getRoster(state.level);
+    const header = ["ห้อง","เลขที่","เลขประจำตัว","ชื่อ-นามสกุล"];
+    const rows = roster.length ? roster.map(s=>[s.room||"",s.number,s.id,s.name]) : [["5/1","1","10001","ตัวอย่าง ชื่อ-สกุล"]];
+    downloadCSV(`แบบฟอร์มรายชื่อ_${LEVELS[state.level].label}.csv`, [header, ...rows]);
+  }
+  function importRosterFile(e){
+    const file = e.target.files[0];
+    if(!file) return;
+    readFileAsRows(file, (err, rows)=>{
+      if(err || !rows || !rows.length){ showRosterReport(false, "ไม่สามารถอ่านไฟล์นี้ได้"); return; }
+      mergeRosterRows(rows, false);
+      e.target.value = "";
+    });
+  }
+  function importRosterPaste(){
+    const text = document.getElementById("rosterPasteArea").value;
+    if(!text.trim()){ showRosterReport(false, "กรุณาวางข้อมูลก่อน"); return; }
+    const rows = text.trim().split(/\r?\n/).map(line=> line.split(/\t|,/).map(c=>c.trim()));
+    mergeRosterRows(rows, true);
+  }
+  function mergeRosterRows(rows, noHeader){
+    let dataRows = rows;
+    let colRoom=0, colNum=1, colId=2, colName=3;
+    if(!noHeader && rows.length){
+      const header = rows[0];
+      const iRoom = findColIndex(header, ["ห้อง","room","หมู่","กลุ่ม"]);
+      const iNum = findColIndex(header, ["เลขที่","number","no","ลำดับ"]);
+      const iId = findColIndex(header, ["เลขประจำตัว","id","รหัสประจำตัว","studentid"]);
+      const iName = findColIndex(header, ["ชื่อ-นามสกุล","ชื่อ","ชื่อนามสกุล","name","ชื่อ-สกุล"]);
+      if(iId !== -1){
+        colRoom = iRoom!==-1?iRoom:-1; colNum = iNum!==-1?iNum:0; colId=iId; colName = iName!==-1?iName:3;
+        dataRows = rows.slice(1);
+      }
+    }
+    const roster = getRoster(state.level);
+    const byId = {};
+    roster.forEach((s,i)=> byId[s.id] = i);
+    let added=0, updated=0, skipped=0;
+    dataRows.forEach(r=>{
+      if(!r || r.every(c=>String(c||"").trim()==="")) return;
+      const room = colRoom!==-1 ? String(r[colRoom]||"").trim() : "";
+      const number = String(r[colNum]||"").trim();
+      const id = String(r[colId]||"").trim();
+      const name = String(r[colName]||"").trim();
+      if(!id || !name){ skipped++; return; }
+      if(byId[id] !== undefined){
+        roster[byId[id]] = {number, id, name, room};
+        updated++;
+      }else{
+        roster.push({number, id, name, room});
+        byId[id] = roster.length-1;
+        added++;
+      }
+    });
+    setRoster(state.level, roster);
+    showRosterReport(true, `นำเข้าสำเร็จ: เพิ่มใหม่ ${added} คน, อัปเดต ${updated} คน${skipped?`, ข้ามแถวที่ข้อมูลไม่ครบ ${skipped} แถว`:""}`);
+    document.getElementById("rosterList").innerHTML = renderRosterRows(roster);
+    wireRosterRows();
+    const pasteArea = document.getElementById("rosterPasteArea");
+    if(pasteArea) pasteArea.value = "";
+  }
+  function showRosterReport(ok, msg){
+    const el = document.getElementById("rosterImportReport");
+    if(!el) return;
+    el.innerHTML = `<div class="import-report ${ok?'ok':'err'}">${msg}</div>`;
+  }
+
+  /* ---------------- BULK IMPORT: SCORES ---------------- */
+  function downloadScoreTemplate(level, subj){
+    const roster = getRoster(level);
+    const scores = getScores(level, subj);
+    const header = ["เลขประจำตัว","ชื่อ-นามสกุล","ห้อง", ...subj.components];
+    const rows = roster.length ? roster.map(s=>{
+      const sc = scores[s.id] || [];
+      return [s.id, s.name, s.room||"", ...subj.components.map((_,i)=> sc[i]!==undefined? sc[i] : "")];
+    }) : [["10001","ตัวอย่าง ชื่อ-สกุล","5/1", ...subj.components.map(()=>"")]];
+    downloadCSV(`แบบฟอร์มคะแนน_${subj.code}_${subj.name}.csv`, [header, ...rows]);
+  }
+  function importScoreFile(e){
+    const file = e.target.files[0];
+    if(!file) return;
+    const level = state.level;
+    const subj = LEVELS[level].subjects[state.teacherSubjIdx];
+    readFileAsRows(file, (err, rows)=>{
+      if(err || !rows || !rows.length){ showScoreReport(false, "ไม่สามารถอ่านไฟล์นี้ได้"); return; }
+      mergeScoreRows(level, subj, rows);
+      e.target.value = "";
+    });
+  }
+  function mergeScoreRows(level, subj, rows){
+    const header = rows[0];
+    const idCol = findColIndex(header, ["เลขประจำตัว","id","รหัสประจำตัว","studentid"]);
+    if(idCol === -1){ showScoreReport(false, 'ไม่พบคอลัมน์ "เลขประจำตัว" ในไฟล์ กรุณาใช้แบบฟอร์มที่ดาวน์โหลดจากระบบ'); return; }
+
+    const compCols = subj.components.map(label=> findColIndex(header, [label]));
+    const excluded = new Set([idCol]);
+    const nameCol = findColIndex(header, ["ชื่อ-นามสกุล","ชื่อ","name"]);
+    if(nameCol!==-1) excluded.add(nameCol);
+    const roomCol = findColIndex(header, ["ห้อง","room","หมู่","กลุ่ม"]);
+    if(roomCol!==-1) excluded.add(roomCol);
+    const fallbackCols = header.map((_,i)=>i).filter(i=> !excluded.has(i));
+
+    const roster = getRoster(level);
+    const rosterIds = new Set(roster.map(s=>s.id));
+    const scores = getScores(level, subj);
+    let updated=0, skipped=0;
+
+    rows.slice(1).forEach(r=>{
+      if(!r || r.every(c=>String(c||"").trim()==="")) return;
+      const id = String(r[idCol]||"").trim();
+      if(!id || !rosterIds.has(id)){ skipped++; return; }
+      const vals = subj.components.map((label,i)=>{
+        const col = compCols[i]!==-1 ? compCols[i] : fallbackCols[i];
+        const raw = col!==undefined ? r[col] : "";
+        const n = Number(raw);
+        return isNaN(n) ? 0 : n;
+      });
+      scores[id] = vals;
+      updated++;
+    });
+
+    setScores(level, subj, scores);
+    showScoreReport(true, `นำเข้าคะแนนสำเร็จ: อัปเดต ${updated} คน${skipped?`, ข้าม ${skipped} แถว (ไม่พบเลขประจำตัวในรายชื่อ)`:""}`);
+    document.getElementById("scoreTableWrap").innerHTML = renderTeacherScoreTable(level, subj);
+    wireScoreTable();
+  }
+  function showScoreReport(ok, msg){
+    const el = document.getElementById("scoreImportReport");
+    if(!el) return;
+    el.innerHTML = `<div class="import-report ${ok?'ok':'err'}">${msg}</div>`;
+  }
+
+  /* ---------------- INIT ---------------- */
+  render();
+})();
+</script>
+</body>
+</html>
